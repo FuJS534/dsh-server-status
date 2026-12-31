@@ -141,6 +141,12 @@ test('Sampler 在夹具目录上只读文件完成一次采样', () => {
   fs.rmSync(sysRoot, { recursive: true, force: true })
 })
 
+test('默认磁盘挂载点：系统盘 / 与数据盘 /home', () => {
+  const sampler = new Sampler()
+  assert.deepEqual(sampler.diskPaths, ['/', '/home'])
+  assert.deepEqual(new Sampler({ diskPaths: ['/data'] }).diskPaths, ['/data'])
+})
+
 test('interval 限制与循环切换', () => {
   assert.equal(clampInterval(0), 1000)
   assert.equal(clampInterval(99999), 60000)

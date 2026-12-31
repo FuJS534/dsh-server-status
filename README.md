@@ -17,7 +17,7 @@
 | 负载 / 进程数 | `/proc/loadavg` |
 | 内存 / 交换分区 | `/proc/meminfo`（`MemAvailable` 缺失时用 Free+Buffers+Cached+SReclaimable−Shmem 回退） |
 | 网络 ↓/↑ 速率与累计 | `/proc/net/dev`（汇总除 `lo` 外的网卡，字节数差值 ÷ 时间差） |
-| 磁盘容量 | `fs.statfsSync` 读挂载点（默认 `/`，可配多个） |
+| 系统盘 / · 数据盘 /home | `fs.statfsSync` 读挂载点，各自一行显示百分比、已用/总量与剩余（默认 `/` 与 `/home`，可配 `diskPaths`） |
 | 温度 | `/sys/class/thermal/thermal_zone*/temp`（取最高一路，自动识别毫度/度） |
 | 运行时间 | `/proc/uptime`；内核 / 主机名来自 `os.release()` / `os.hostname()` |
 
@@ -52,6 +52,8 @@ sh install.sh
 1. 手机端（检测到 `/etc/dsh-app/runtime.json`）把插件复制到 `~/.dsh/dsh-go/plugins/dsh-server-status/`（原生胶囊与面板由 App 扫描这一层）；
 2. 执行 `dsh plugin --profile web add <仓库目录>`，让 dsh 引擎装配插件（工具 / 命令 / 其他宿主）。
 
+本插件通过 `cordis.patch.yml` + `package.json` 的 `dsh.bundle.patch` 声明为 **profile 层**（`dsh plugin add` 会把它写进 profile 的 `dsh.profile.bundles`）。若安装时看到 `declares no dsh.bundle` 警告，说明装的是缺少该声明的旧版本，更新仓库后重装即可。
+
 装完重启 dsh / 划掉重开 App，输入框上方的胶囊里会出现「服务器状态」，点开即面板。
 
 **手动装**：把本仓库拷到 `~/.dsh/dsh-go/plugins/dsh-server-status/` 后重启 App；或在引擎侧 `dsh plugin add <路径>`。
@@ -62,7 +64,7 @@ sh install.sh
 
 ```yaml
 intervalMs: 4000      # 采样间隔，1000–60000 ms，默认 4000
-diskPaths: ['/']      # 要显示的磁盘挂载点
+diskPaths: ['/', '/home']  # 要显示的磁盘挂载点（面板固定两行：系统盘 / 与数据盘 /home）
 temperature: true     # 读 /sys/class/thermal 温度
 skipIfaces: ['lo']    # 汇总网络时跳过的网卡
 tools: true           # 注册 server_status 工具
