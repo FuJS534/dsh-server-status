@@ -25,11 +25,11 @@ if [ -f /etc/dsh-app/runtime.json ]; then
   NATIVE="$DSH_ROOT/dsh-go/plugins/dsh-server-status"
   say "▸ 建原生面板目录：$NATIVE"
   if [ "$DRY" = "1" ]; then
-    say "  [dry] 会复制 lib / package.json / README.md / CHANGELOG.md / LICENSE"
+    say "  [dry] 会复制 lib / cordis.patch.yml / package.json / README.md / CHANGELOG.md / LICENSE"
   else
     rm -rf "$NATIVE.new.$$" "$NATIVE"
     mkdir -p "$NATIVE.new.$$"
-    for f in lib package.json README.md CHANGELOG.md LICENSE; do
+    for f in lib cordis.patch.yml package.json README.md CHANGELOG.md LICENSE; do
       cp -R "$HERE/$f" "$NATIVE.new.$$/$f"
     done
     mv "$NATIVE.new.$$" "$NATIVE"
@@ -47,6 +47,27 @@ fi
 if command -v dsh >/dev/null 2>&1; then
   say "▸ 注册插件到 profile：$PROFILE"
   if dsh plugin --profile "$PROFILE" add "$HERE"; then
+    # dsh plugin 只是转发 pnpm；要让宿主把插件当 profile 层加载，
+    # 还必须把包名写进 profile 的 dsh.profile.bundles。
+    PROFILE_JSON="$DSH_ROOT/profiles/$PROFILE/package.json"
+    if [ -f "$PROFILE_JSON" ] && command -v node >/dev/null 2>&1; then
+      node - "$PROFILE_JSON" <<'NODE'
+const fs = require('node:fs')
+const file = process.argv[2]
+try {
+  const j = JSON.parse(fs.readFileSync(file, 'utf8'))
+  j.dsh = j.dsh || {}
+  j.dsh.profile = j.dsh.profile || {}
+  if (!Array.isArray(j.dsh.profile.bundles)) j.dsh.profile.bundles = []
+  if (!j.dsh.profile.bundles.includes('dsh-server-status')) {
+    j.dsh.profile.bundles.push('dsh-server-status')
+    fs.writeFileSync(file, JSON.stringify(j, null, 2) + '\n')
+  }
+} catch (error) {
+  console.error(`  ⚠ 没能把 dsh-server-status 写进 profile 的 bundles：${error.message}`)
+}
+NODE
+    fi
     say "  ✔ 插件已装入，重启 dsh / App 后生效"
   else
     say "  ⚠ dsh plugin add 失败：稍等十几秒重跑一次（可能被写锁挡住）"

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.2 — 2026-12-31
+
+- 磁盘改为两行：面板分「系统盘 /」与「数据盘 /home」两行，各自显示百分比（已用 / 总量）与剩余；默认 `diskPaths` 改为 `['/', '/home']`。
+- 英文 composer 胶囊标签缩短为 `Server`（原 `Server Status` 超过 10 字符上限会被截断）。
+
+## 1.0.1 — 2026-12-31
+
+- 修复：补上 `cordis.patch.yml` 与 `package.json` 的 `dsh.bundle.patch` 声明（并在 `exports` 里导出 `./cordis.patch.yml`），dsh 才会把插件当作 profile 层加载。此前安装会报 `declares no dsh.bundle — installed as a plain dependency, not a profile layer`，App 里看不到「服务器状态」面板。
+- `install.sh` 的手机端原生目录复制清单补上 `cordis.patch.yml`；`dsh plugin add` 之后会把包名写进 profile 的 `dsh.profile.bundles`。
+- 修复：插件比 `dsh-go-bridge` 先加载时拿不到 `dshGo` 服务 → 面板没注册、胶囊点了没反应。现在拿不到桥接时每 200ms 重试（最多 30 秒），桥接出现即注册面板。
+
 ## 1.0.0 — 2026-12-31
 
 首个版本。

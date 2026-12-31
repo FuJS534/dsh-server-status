@@ -95,6 +95,31 @@ test('面板：打开才采样，取消订阅后不再发数据', (t) => {
   fs.rmSync(home, { recursive: true, force: true })
 })
 
+test('桥接晚于插件加载：等服务出现后自动注册面板', (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-status-late-'))
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: 1_700_000_000_000 })
+  let bridge = null
+  let captured = null
+  const ctx = {
+    get: (name) => (name === 'dshGo' ? bridge : null),
+    effect: () => {},
+  }
+  const result = apply(ctx, { home, diskPaths: [os.tmpdir()], temperature: false })
+  assert.equal(result.native, false, '桥接还没出现时不注册')
+  bridge = { panel: (id, spec) => { captured = { id, spec }; return () => {} } }
+  t.mock.timers.tick(200)
+  assert.ok(captured, '轮询到桥接后完成注册')
+  assert.equal(captured.id, 'status')
+  const emitted = []
+  const stop = captured.spec.data({}, (d) => emitted.push(d))
+  assert.equal(emitted.length, 1)
+  stop()
+  t.mock.timers.tick(20_000)
+  assert.equal(emitted.length, 1)
+  t.mock.timers.reset()
+  fs.rmSync(home, { recursive: true, force: true })
+})
+
 test('面板动作：立即刷新与循环切换间隔（写 state 并重新定时）', (t) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-status-actions-'))
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: 1_700_000_000_000 })
@@ -139,7 +164,10 @@ test('原始采样经 toPanelData 得到面板字段', () => {
     load: { one: 0.5, five: 0.4, fifteen: 0.3, running: 1, total: 200 },
     mem: { total: 8 * 1024 ** 3, used: 4 * 1024 ** 3, available: 4 * 1024 ** 3, pct: 50, swapTotal: 0, swapUsed: 0 },
     net: { rxRate: 2048, txRate: 1024, rxTotal: 1024 ** 3, txTotal: 1024 ** 2, interfaces: 1 },
-    disks: [{ path: '/', total: 100 * 1024 ** 3, used: 40 * 1024 ** 3, free: 60 * 1024 ** 3, pct: 40 }],
+    disks: [
+      { path: '/', total: 100 * 1024 ** 3, used: 40 * 1024 ** 3, free: 60 * 1024 ** 3, pct: 40 },
+      { path: '/home', total: 500 * 1024 ** 3, used: 5 * 1024 ** 3, free: 495 * 1024 ** 3, pct: 1 },
+    ],
     tempC: 45, sampleMs: 0.31,
   }
   const data = toPanelData(snap, { intervalMs: 4000 })
@@ -148,6 +176,11 @@ test('原始采样经 toPanelData 得到面板字段', () => {
   assert.match(data.memText, /50\.0%/)
   assert.match(data.netText, /2\.0 KB\/s/)
   assert.match(data.diskText, /40\.0%/)
+  assert.match(data.diskText, /\/home 1\.0%/)
+  assert.match(data.diskRootText, /^40\.0%/)
+  assert.match(data.diskRootCaption, /剩余 60\.0 GB/)
+  assert.match(data.diskHomeText, /^1\.0%/)
+  assert.match(data.diskHomeCaption, /剩余 495\.0 GB/)
   assert.equal(data.tempText, '45.0°C')
   assert.equal(data.uptimeText, '2 小时 0 分')
   assert.match(data.updatedText, /每 4 秒/)
