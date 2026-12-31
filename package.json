@@ -1,0 +1,82 @@
+{
+  "name": "dsh-server-status",
+  "version": "1.0.0",
+  "description": "dsh / dsh-go 服务器状态面板插件：CPU、内存、负载、网络速率、磁盘、温度、运行时间。只读 /proc 与 /sys，不 spawn 外部命令；仅在面板打开时按可配间隔（默认 4 秒）采样，关闭即停。",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./view": "./lib/view.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "install.sh",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18.15",
+    "dsh": ">=0.2.1-rc.2 <0.4.0-0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FuJS534/dsh-server-status.git"
+  },
+  "homepage": "https://github.com/FuJS534/dsh-server-status#readme",
+  "bugs": {
+    "url": "https://github.com/FuJS534/dsh-server-status/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-go",
+    "deepseek-harness",
+    "server-status",
+    "monitor",
+    "panel"
+  ],
+  "dshGo": {
+    "v": 1,
+    "title": {
+      "zh": "服务器状态",
+      "en": "Server Status"
+    },
+    "icon": "info",
+    "contributes": {
+      "composer.actions": [
+        {
+          "id": "server-status",
+          "label": {
+            "zh": "服务器状态",
+            "en": "Server Status"
+          },
+          "icon": "info",
+          "effect": {
+            "type": "open",
+            "page": "panel:status"
+          }
+        }
+      ],
+      "panels": [
+        {
+          "id": "status",
+          "title": {
+            "zh": "服务器状态",
+            "en": "Server Status"
+          },
+          "icon": "info",
+          "placement": [
+            "session.tab",
+            "chat.panel",
+            "features"
+          ]
+        }
+      ]
+    }
+  }
+}
