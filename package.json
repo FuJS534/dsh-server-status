@@ -1,6 +1,6 @@
 {
   "name": "dsh-server-status",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "dsh / dsh-go 服务器状态面板插件：CPU、内存、负载、网络速率、磁盘、温度、运行时间。只读 /proc 与 /sys，不 spawn 外部命令；仅在面板打开时按可配间隔（默认 4 秒）采样，关闭即停。",
   "type": "module",
   "main": "lib/index.js",
@@ -16,7 +16,8 @@
     "install.sh",
     "README.md",
     "CHANGELOG.md",
-    "LICENSE"
+    "LICENSE",
+    "docs"
   ],
   "license": "MIT",
   "scripts": {
